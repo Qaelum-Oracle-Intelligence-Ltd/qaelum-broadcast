@@ -35,11 +35,11 @@ function attachFile(inputId, textareaId, noteId) {
 }
 const value = (id) => fileBytes.get(id) ?? $(id).value;
 
-function show(outId, { status, text }) {
+function show(outId, { status, text }, heading = HEADINGS[status]) {
   const out = $(outId);
   out.hidden = false;
   out.dataset.status = String(status);
-  out.querySelector("header").textContent = HEADINGS[status] ?? `Status ${status}`;
+  out.querySelector("header").textContent = heading ?? `Status ${status}`;
   out.querySelector("pre").textContent = text;
   out.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -195,7 +195,14 @@ async function openLinked(qv) {
 
   const run = (bytes) => {
     show("linked-out", qv.report(bytes, [], keys));
-    if (c) show("linked-capture", qv.findCapture(bytes, [], keys, c));
+    if (c) {
+      // A capture missing from a valid export is not a refused export: say
+      // which of the two it is.
+      const r = qv.findCapture(bytes, [], keys, c);
+      const heading = r.status === 0 ? "Capture found"
+        : r.status === 1 && !r.text.startsWith("REFUSED") ? "Capture not found" : undefined;
+      show("linked-capture", r, heading);
+    }
   };
   run(doc);
   $("linked-out").scrollIntoView({ block: "start" });

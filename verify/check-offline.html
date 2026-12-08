@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; script-src 'sha256-F6YEt1IEdDCO+9/LTn0lyq60i+JrEytUxXwRAM7P6I4=' 'wasm-unsafe-eval'; connect-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; script-src 'sha256-YFFlyh2w5dr6Jfg2kANsulniKoum7UYC/Ju0xVDy/7Y=' 'wasm-unsafe-eval'; connect-src data:">
 <meta name="referrer" content="no-referrer">
 <title>Check it yourself · QAELUM</title>
 <style>
@@ -299,11 +299,11 @@ function attachFile(inputId, textareaId, noteId) {
 }
 const value = (id) => fileBytes.get(id) ?? $(id).value;
 
-function show(outId, { status, text }) {
+function show(outId, { status, text }, heading = HEADINGS[status]) {
   const out = $(outId);
   out.hidden = false;
   out.dataset.status = String(status);
-  out.querySelector("header").textContent = HEADINGS[status] ?? `Status ${status}`;
+  out.querySelector("header").textContent = heading ?? `Status ${status}`;
   out.querySelector("pre").textContent = text;
   out.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -459,7 +459,14 @@ async function openLinked(qv) {
 
   const run = (bytes) => {
     show("linked-out", qv.report(bytes, [], keys));
-    if (c) show("linked-capture", qv.findCapture(bytes, [], keys, c));
+    if (c) {
+      // A capture missing from a valid export is not a refused export: say
+      // which of the two it is.
+      const r = qv.findCapture(bytes, [], keys, c);
+      const heading = r.status === 0 ? "Capture found"
+        : r.status === 1 && !r.text.startsWith("REFUSED") ? "Capture not found" : undefined;
+      show("linked-capture", r, heading);
+    }
   };
   run(doc);
   $("linked-out").scrollIntoView({ block: "start" });
