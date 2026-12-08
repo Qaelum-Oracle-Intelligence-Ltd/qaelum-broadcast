@@ -76,6 +76,7 @@
     <p class="source">Export <code id="linked-src"></code><br>
       Key list <code id="linked-keys"></code><br>
       <span id="linked-hash"></span></p>
+    <p class="tamper-note" id="linked-keynote" hidden></p>
     <div class="actions">
       <button class="ghost" id="tamper" hidden>Change one number, check again</button>
       <button class="ghost" id="untamper" hidden>Put it back</button>
@@ -156,6 +157,9 @@
       from source: check out the commit, run <code>rust/qaelum-verify-wasm/build.sh</code>, and compare
       the SHA-256 it prints. The same checks are on the command line as <code>qaelum-verify</code>, and in
       Python as <code>tools/verify_export.py</code>, the reference both are held to.</p>
+    <p>Opened from a link, the page reads the export only from its own folder, never follows a redirect,
+      and checks it against the key list published beside it. A link cannot name the keys it is checked
+      against.</p>
     <p>This checks a signature and the export's own consistency. It does not prove the field facts true,
       and it does not check the drand round's own signature: compare that with drand quicknet.</p>
   </footer>

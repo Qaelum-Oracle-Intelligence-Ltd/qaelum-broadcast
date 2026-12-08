@@ -7,7 +7,11 @@ copied here unchanged. `qaelum_verify.wasm.sha256` is the build's hash,
 and the page refuses a `.wasm` that does not match it.
 
 - `index.html`: the page. Open it from a link:
-  `#x=<export URL>&h=<SHA-256 of the export>&k=<key list URL>&c=<capture commitment>`.
+  `#x=<export URL>&h=<SHA-256 of the export>&c=<capture commitment>`.
+  The export must be in this folder; it is always checked against
+  `export-keys.json` here. A link cannot name its own key list (`k` is
+  ignored, and the page says so), so a page elsewhere on github.io cannot
+  borrow this one's VERIFIED.
 - `demo/`: the demo the deck's QR code opens. `demo-export.json` is
   **simulated** data, signed once with a key that was then discarded;
   `export-keys.json` trusts that key for one millisecond only.
