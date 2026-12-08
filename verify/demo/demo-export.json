@@ -1,0 +1,141 @@
+{
+  "format": "qaelum-export/1",
+  "contract_version": "qaelum-terminal/1",
+  "exported_at": 1796758788800,
+  "publisher_key": "0x151856eafe2b30d9a969a51d165077a8269089f15b6273715634241e69b75005",
+  "claim": {
+    "contract_version": "qaelum-terminal/1",
+    "claim_id": "91e9c1306b71d6f8865f6ef3333fef2a",
+    "claim_kind": "numeric_corridor_fact",
+    "corridor_id": "MV-tuna",
+    "observed_by": "5FixtureVa1idatorHotkeyXXXXXXXXXXXXXXXXXXXXXXXX",
+    "block": 4200000,
+    "published_at": 1790000000000,
+    "attestation_mode": "scaffold",
+    "simulated": true,
+    "value": {
+      "reference": 3.2,
+      "reference_kind": "anchor",
+      "measured_fields": [
+        "price_per_kg_usd"
+      ],
+      "unit": "USD/kg"
+    },
+    "verdict": {
+      "label": "matches_anchor",
+      "n_sources": 4,
+      "independent_sources": 3,
+      "k_required": 3,
+      "confirmations": 4,
+      "confidence": 1.0,
+      "passed": true,
+      "degenerate": false,
+      "anchored": true,
+      "anchor_source": "benchmark_feed",
+      "contested": false,
+      "dissent_fraction": 0.0,
+      "dissent_gap": null,
+      "spread": 0.009999999999999787,
+      "tolerance_relative": 0.1,
+      "ladder_stage": "Standard verification",
+      "reason": "4/4 sources within 10% of the independent anchor"
+    },
+    "sources": [
+      {
+        "source_id": "landings-a.example",
+        "value": 3.18,
+        "voices": 1,
+        "is_anchor": false,
+        "agrees": true,
+        "source_class": "unclassified"
+      },
+      {
+        "source_id": "landings-b.example",
+        "value": 3.23,
+        "voices": 2,
+        "is_anchor": false,
+        "agrees": true,
+        "source_class": "unclassified"
+      },
+      {
+        "source_id": "market-c.example",
+        "value": 3.22,
+        "voices": 1,
+        "is_anchor": false,
+        "agrees": true,
+        "source_class": "unclassified"
+      },
+      {
+        "source_id": "anchor:benchmark_feed",
+        "value": 3.2,
+        "voices": 0,
+        "is_anchor": true,
+        "agrees": true,
+        "source_class": "unclassified"
+      }
+    ],
+    "observations": {
+      "received": 5,
+      "passed_gate": 4,
+      "counted": 4,
+      "rejected": {
+        "stale_nonce": 1
+      }
+    }
+  },
+  "provenance": {
+    "contract_version": "qaelum-terminal/1",
+    "claim_id": "91e9c1306b71d6f8865f6ef3333fef2a",
+    "entries": [
+      {
+        "commitment": "1729334fcc7b471d54d98c1d180c7021a7d783e55c7812b22ca66b317cc9622d",
+        "canonical_version": 3,
+        "captured_at": 1789999937000,
+        "evidence_type": "web_sourced",
+        "source_id": "market-c.example",
+        "measured_field": "price_per_kg_usd",
+        "value": 3.22,
+        "beacon_round": 21000000,
+        "rejection_reason": null,
+        "counted_in_verdict": true
+      },
+      {
+        "commitment": "a716293d4a922b75193b0ad6befd36b5f5aad38f431fbbf97ddbc4283f592f86",
+        "canonical_version": 3,
+        "captured_at": 1789999940000,
+        "evidence_type": "physical",
+        "source_id": "landings-a.example",
+        "measured_field": "price_per_kg_usd",
+        "value": 3.18,
+        "beacon_round": 21000000,
+        "rejection_reason": null,
+        "counted_in_verdict": true
+      },
+      {
+        "commitment": "e01680a0460674c3be18d6054246a53fd1865a98a326e3bcde9c27db4b1c8109",
+        "canonical_version": 3,
+        "captured_at": 1789999938000,
+        "evidence_type": "physical",
+        "source_id": "landings-b.example",
+        "measured_field": "price_per_kg_usd",
+        "value": 3.25,
+        "beacon_round": 21000000,
+        "rejection_reason": null,
+        "counted_in_verdict": true
+      },
+      {
+        "commitment": "e222e179a4e88970694b995de21d8fd4130517d3bf2373eb8d18fda9327acd46",
+        "canonical_version": 3,
+        "captured_at": 1789999939000,
+        "evidence_type": "physical",
+        "source_id": "landings-b.example",
+        "measured_field": "price_per_kg_usd",
+        "value": 3.21,
+        "beacon_round": 21000000,
+        "rejection_reason": null,
+        "counted_in_verdict": true
+      }
+    ]
+  },
+  "signature": "86402a1f5751ce80581f5f16d3889fc350a3444f74bd5538e1f31f5809ecd6bdeee7287df65e44b8c0fe98a54d8ce2ae77ebc591af2cf6a7963af27b015fc207"
+}
