@@ -4,7 +4,13 @@
 import { load } from "./qaelum-verify.mjs";
 
 const WASM_SRC = "qaelum_verify.wasm";
-const WASM_SHA256 = "13353adcb877852e6fb06f349209a465c37747ebfe6a7d9dbcde937baf70153b";
+const WASM_SHA256 = "a6f4577dc995ccd4eb6d181ba04d95e09754fbedb8a93925baefb2ac1c85b5d9";
+// The only key list a linked export is checked against (see openLinked).
+const KEY_LIST = "export-keys.json";
+// Origins (scheme://host[:port]) other than this page's an export may come
+// from, written in at build time from QV_CONNECT_SRC. The CSP allows the
+// same list, so the two cannot disagree.
+const EXPORT_ORIGINS = JSON.parse('[]');
 
 const $ = (id) => document.getElementById(id);
 const HEADINGS = { 0: "Holds", 1: "Refused", 2: "Not checked" };
@@ -29,11 +35,11 @@ function attachFile(inputId, textareaId, noteId) {
 }
 const value = (id) => fileBytes.get(id) ?? $(id).value;
 
-function show(outId, { status, text }) {
+function show(outId, { status, text }, heading = HEADINGS[status]) {
   const out = $(outId);
   out.hidden = false;
   out.dataset.status = String(status);
-  out.querySelector("header").textContent = HEADINGS[status] ?? `Status ${status}`;
+  out.querySelector("header").textContent = heading ?? `Status ${status}`;
   out.querySelector("pre").textContent = text;
   out.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -87,46 +93,99 @@ try {
 
 // ---- Opened from a link (a QR code) ----
 //
-//   #x=<export URL>&h=<SHA-256 of its bytes>&k=<key list URL>&c=<capture commitment>
+//   #x=<export URL>&h=<SHA-256 of its bytes>&c=<capture commitment>
 //
-// The fragment never reaches a server. x and k are fetched as bytes; h, when
-// given, pins the exact file the link was made for, so a changed file is
-// refused before it is checked. k defaults to the key list published beside
-// this page. Every verdict is the verifier's.
-async function sha256Hex(buf) {
+// The fragment never reaches a server. Whoever made the link chose x, h and
+// c, so none of them may decide whom to trust:
+//
+// - The keys are always QAELUM's list published beside this page. A link
+//   that names its own key list (the old `k`) is not obeyed: a forger
+//   could otherwise sign an export with a key of their own, publish a list
+//   trusting it, and have this page print VERIFIED under QAELUM's name.
+// - x must be a file in this page's own folder (or below it), or on an
+//   origin the page was built to allow (QV_CONNECT_SRC: a node's Terminal
+//   API). The page's origin, *.github.io, is shared by every Pages site of
+//   the organisation, so "same origin" alone would let any of them serve
+//   exports here. Redirects are refused for the same reason.
+// - h, when given, must be a SHA-256 in hex; a changed file is refused
+//   before it is checked. A link without h says so on the page.
+//
+// Every verdict is the verifier's. KEY_LIST and EXPORT_ORIGINS are declared
+// at the top of this file: the top-level await above runs openLinked first.
+async function fileSha256(buf) {
   const d = await crypto.subtle.digest("SHA-256", buf);
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function fetchBytes(url) {
-  const res = await fetch(url, { credentials: "omit", cache: "no-store" });
+async function fetchLinked(url) {
+  const res = await fetch(url, { credentials: "omit", cache: "no-store", redirect: "error" });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());
+}
+
+// Where the link's export may be fetched from: the resolved URL, or null.
+function allowedExport(x) {
+  let url;
+  try {
+    url = new URL(x, location.href);
+  } catch {
+    return null;
+  }
+  if (url.username || url.password || url.search || url.hash) return null;
+  if (url.origin === location.origin) {
+    // URL resolution has already removed every "." and ".." segment, so a
+    // prefix test on the path is exact. Encoded slashes or dots could be
+    // decoded by a server into a path outside the folder: refuse them.
+    const folder = new URL("./", location.href).pathname;
+    if (!url.pathname.startsWith(folder) || /%2f|%5c|%2e/i.test(url.pathname)) return null;
+    return url;
+  }
+  return url.protocol === "https:" && EXPORT_ORIGINS.includes(url.origin) ? url : null;
 }
 
 async function openLinked(qv) {
   const p = new URLSearchParams(location.hash.slice(1));
   const x = p.get("x");
   if (!x) return;
-  const k = p.get("k") || "export-keys.json";
-  const h = (p.get("h") || "").toLowerCase();
+  const h = (p.get("h") || "").trim().toLowerCase();
   const c = p.get("c");
   $("linked").hidden = false;
-  $("linked-src").textContent = new URL(x, location.href).href;
-  $("linked-keys").textContent = new URL(k, location.href).href;
+  $("linked-keys").textContent = new URL(KEY_LIST, location.href).href;
+  const refuse = (text) => show("linked-out", { status: 1, text: `REFUSED: ${text}` });
+  const url = allowedExport(x);
+  if (!url) {
+    $("linked-src").textContent = x;
+    refuse("the link names an export this page will not fetch. Exports are read only from this "
+      + "verifier's own folder" + (EXPORT_ORIGINS.length ? ` or from ${EXPORT_ORIGINS.join(", ")}` : "")
+      + ", so a page elsewhere cannot borrow this one's name.");
+    return;
+  }
+  $("linked-src").textContent = url.href;
+  if (h && !/^[0-9a-f]{64}$/.test(h)) {
+    refuse("the link's h is not a SHA-256 (64 hex characters), so it pins nothing.");
+    return;
+  }
+  if (p.has("k")) {
+    $("linked-keynote").hidden = false;
+    $("linked-keynote").textContent = "The link named its own key list. It was not used: keys come only "
+      + "from the list published beside this page, never from the link.";
+  }
   let doc, keys;
   try {
-    [doc, keys] = await Promise.all([fetchBytes(x), fetchBytes(k)]);
+    [doc, keys] = await Promise.all([fetchLinked(url.href), fetchLinked(KEY_LIST)]);
   } catch (err) {
     show("linked-out", { status: 2, text: `Could not fetch what the link names: ${err.message}` });
     return;
   }
-  const got = await sha256Hex(doc);
+  $("linked-keys").textContent += ` · SHA-256 ${await fileSha256(keys)}`;
+  const got = await fileSha256(doc);
   if (h && got !== h) {
-    show("linked-out", { status: 1, text: `REFUSED: this is not the file the link was made for.\n  expected SHA-256 ${h}\n  received SHA-256 ${got}` });
+    refuse(`this is not the file the link was made for.\n  expected SHA-256 ${h}\n  received SHA-256 ${got}`);
     return;
   }
-  $("linked-hash").textContent = h ? `SHA-256 matches the link: ${got}` : `SHA-256 ${got} (the link pins no hash)`;
+  $("linked-hash").textContent = h
+    ? `SHA-256 matches the link: ${got}`
+    : `SHA-256 ${got}. The link pins no hash, so this is whatever the address serves now.`;
 
   // Fill the form too, so the same export can be inspected below.
   fileBytes.set("export-doc", doc);
@@ -136,7 +195,14 @@ async function openLinked(qv) {
 
   const run = (bytes) => {
     show("linked-out", qv.report(bytes, [], keys));
-    if (c) show("linked-capture", qv.findCapture(bytes, [], keys, c));
+    if (c) {
+      // A capture missing from a valid export is not a refused export: say
+      // which of the two it is.
+      const r = qv.findCapture(bytes, [], keys, c);
+      const heading = r.status === 0 ? "Capture found"
+        : r.status === 1 && !r.text.startsWith("REFUSED") ? "Capture not found" : undefined;
+      show("linked-capture", r, heading);
+    }
   };
   run(doc);
   $("linked-out").scrollIntoView({ block: "start" });
